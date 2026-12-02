@@ -20,52 +20,48 @@
           <img src="/static/icons/hidaya.svg" alt="" class="brand-mark">
           <span>hidaya<span class="brand-period">.</span></span>
         </a>
-        <button class="button button-quiet" type="button" data-action="open-signin">Sign in</button>
       </header>
 
       <main class="welcome-content">
         <div class="welcome-copy">
           <span class="eyebrow"><span class="status-dot"></span> A community supply exchange</span>
-          <h1 id="welcome-title">Turn surplus<br>into <span>support.</span></h1>
-          <p class="welcome-lede">Organizations share supplies. People and organizations find what they need. Good resources keep moving through the community.</p>
+          <h1 id="welcome-title">Share what you can.<br><span>Find what you need.</span></h1>
+          <p class="welcome-lede">Connecting organizations with surplus supplies to communities in need.</p>
           <div class="welcome-actions">
-            <button class="button button-primary button-large" type="button" data-action="open-signup">Create an account <span aria-hidden="true">→</span></button>
-            <button class="button button-outline button-large" type="button" data-action="open-signin">I already have an account</button>
+            <button class="button button-primary button-large" type="button" data-action="open-signup" data-role="person">Find supplies <span aria-hidden="true">→</span></button>
+            <button class="button button-outline button-large" type="button" data-action="open-signup" data-role="organization">Give supplies <span aria-hidden="true">＋</span></button>
           </div>
-          <div class="account-rule">
-            <span class="rule-icon" aria-hidden="true">✓</span>
-            <p><strong>Account roles keep giving accountable.</strong><br>People can receive. Organizations can give and receive.</p>
+          <p class="welcome-signin">Already have an account? <button class="text-button" type="button" data-action="open-signin">Sign in</button></p>
+          <div class="account-role-summary">
+            <div><span class="role-icon role-icon-blue" aria-hidden="true">♙</span><span><strong>Individual</strong><small>Request and receive supplies</small></span></div>
+            <div><span class="role-icon role-icon-gold" aria-hidden="true">▦</span><span><strong>Organization</strong><small>Donate and request supplies</small></span></div>
           </div>
         </div>
 
-        <aside class="welcome-preview" aria-label="How Hidaya works">
-          <div class="preview-topline"><span>Hidaya community</span><span class="preview-live"><i></i> Open to all</span></div>
-          <div class="preview-item">
-            <span class="preview-icon icon-box" aria-hidden="true">▤</span>
-            <span><strong>Medical supplies</strong><small>Available from a local organization</small></span>
-            <span class="pill pill-blue">Surplus</span>
+        <aside class="welcome-preview" aria-label="Hidaya supply preview">
+          <div class="preview-topline"><span>Hidaya community</span><span class="preview-live"><i></i> Shared supplies</span></div>
+          <p class="preview-intro">A quick look at what organizations are offering.</p>
+          <div class="preview-categories" aria-label="Browse supply categories">
+            <button class="preview-category category-medical" data-action="public-category" data-category="Medical"><span aria-hidden="true">✚</span> Medical</button>
+            <button class="preview-category category-school" data-action="public-category" data-category="School & office"><span aria-hidden="true">▤</span> School</button>
+            <button class="preview-category category-household" data-action="public-category" data-category="Household"><span aria-hidden="true">⌂</span> Household</button>
           </div>
-          <div class="preview-item">
-            <span class="preview-icon icon-arrows" aria-hidden="true">↗</span>
-            <span><strong>Community need</strong><small>Request and coordinate in one place</small></span>
-            <span class="pill pill-blue">Match</span>
+          <div id="public-listing-preview" class="public-listing-preview" aria-live="polite">
+            <div class="preview-loading">Loading recent supplies…</div>
           </div>
-          <div class="preview-item">
-            <span class="preview-icon icon-pin" aria-hidden="true">⌖</span>
-            <span><strong>Public pickup</strong><small>Choose a staffed public place together</small></span>
-          </div>
-          <div class="preview-note"><span aria-hidden="true">✦</span> A little extra can make a real difference.</div>
+          <button class="section-link preview-more" type="button" data-action="open-signup" data-role="person">Join to browse supplies <span aria-hidden="true">→</span></button>
+          <div class="preview-note"><span aria-hidden="true">⌖</span> Pickups are arranged at public places.</div>
           <div class="preview-orbit orbit-one"></div><div class="preview-orbit orbit-two"></div>
         </aside>
       </main>
 
       <footer class="welcome-footer">
         <div class="how-grid">
-          <div><b>01</b><span><strong>Post a supply or a need</strong><small>Include quantity, condition and timing.</small></span></div>
-          <div><b>02</b><span><strong>Connect with a match</strong><small>Request, respond and message in Hidaya.</small></span></div>
-          <div><b>03</b><span><strong>Meet in public</strong><small>Agree on a public pickup place.</small></span></div>
+          <div><b>01</b><span><strong>Share supplies or a need</strong><small>Organizations give; individuals and organizations can request.</small></span></div>
+          <div><b>02</b><span><strong>Connect and coordinate</strong><small>Message, respond, and track each request.</small></span></div>
+          <div><b>03</b><span><strong>Meet in public</strong><small>Choose a nearby public venue for pickup.</small></span></div>
         </div>
-        <p class="prototype-note">A community resource sharing platform · Use public, staffed places for exchanges.</p>
+        <p class="prototype-note">Hidaya does not verify users, items, or venues. Always use your own judgment and choose a public, staffed place.</p>
       </footer>
     </section>
 
@@ -78,14 +74,13 @@
         </a>
         <div class="sidebar-label">Workspace</div>
         <nav class="side-nav" aria-label="Main navigation">
-          <button class="nav-item active" data-page="home"><span class="nav-icon">⌂</span> Home</button>
-          <button class="nav-item" data-page="browse"><span class="nav-icon">⌕</span> Browse supplies</button>
-          <button class="nav-item" data-page="conversations"><span class="nav-icon">▢</span> Conversations <span id="conversation-badge" class="nav-count hidden">0</span></button>
-          <button class="nav-item" data-page="directory"><span class="nav-icon">♧</span> Organizations</button>
-          <button class="nav-item" data-page="profile"><span class="nav-icon">♙</span> Profile &amp; impact</button>
+          <button class="nav-item active" data-page="home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span> Home</button>
+          <button class="nav-item" data-page="browse"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></span> Browse supplies</button>
+          <button class="nav-item" data-page="conversations"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v12H9l-5 3z"/></svg></span> Requests &amp; chats <span id="conversation-badge" class="nav-count hidden">0</span></button>
+          <button class="nav-item" data-page="directory"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1m-5 8v-4h4v4"/></svg></span> Organizations</button>
+          <button class="nav-item" data-page="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span> Profile &amp; impact</button>
         </nav>
         <div class="sidebar-spacer"></div>
-        <div class="safety-card"><span class="safety-icon">⌖</span><strong>Plan a safe exchange</strong><p>Meet at a public, staffed place. Never share your home address.</p></div>
         <button class="sidebar-account" data-page="profile">
           <span id="sidebar-avatar" class="avatar avatar-small">H</span>
           <span><strong id="sidebar-name">Your profile</strong><small id="sidebar-role">Community account</small></span>
@@ -100,7 +95,7 @@
           </div>
           <label class="top-search"><span aria-hidden="true">⌕</span><input id="global-search" type="search" placeholder="Search supplies, needs, or organizations" autocomplete="off"><kbd>Enter</kbd></label>
           <div class="topbar-actions">
-            <button class="icon-button" type="button" data-action="notifications" aria-label="Notifications"><span aria-hidden="true">♧</span><i id="notification-dot" class="notification-dot hidden"></i></button>
+            <button class="icon-button" type="button" data-action="notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i id="notification-dot" class="notification-dot hidden"></i></button>
             <button class="avatar top-avatar" type="button" data-page="profile" id="top-avatar">H</button>
           </div>
         </header>
@@ -108,11 +103,11 @@
       </div>
 
       <nav class="mobile-nav" aria-label="Mobile navigation">
-        <button class="mobile-nav-item active" data-page="home"><span>⌂</span><small>Home</small></button>
-        <button class="mobile-nav-item" data-page="browse"><span>⌕</span><small>Browse</small></button>
-        <button class="mobile-nav-item" data-page="directory"><span>♧</span><small>Orgs</small></button>
-        <button class="mobile-nav-item" data-page="conversations"><span>▢</span><small>Inbox</small></button>
-        <button class="mobile-nav-item" data-page="profile"><span>♙</span><small>Profile</small></button>
+        <button class="mobile-nav-item active" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><small>Home</small></button>
+        <button class="mobile-nav-item" data-page="browse"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><small>Supplies</small></button>
+        <button class="mobile-nav-item" data-page="directory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h1m4 0h1m-6 4h1m4 0h1m-5 8v-4h4v4"/></svg><small>Orgs</small></button>
+        <button class="mobile-nav-item" data-page="conversations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v12H9l-5 3z"/></svg><small>Inbox</small></button>
+        <button class="mobile-nav-item" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><small>Profile</small></button>
       </nav>
     </section>
 

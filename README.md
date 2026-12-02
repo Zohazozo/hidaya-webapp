@@ -1,22 +1,25 @@
 # Hidaya
 
-Hidaya is an app-like website for exchanging useful supplies with a community. Organizations can donate or receive. Person accounts can receive supplies and post needs.
+Hidaya is an app-like website for exchanging useful supplies with a community. Organization accounts can donate or receive. Individual accounts can receive supplies and post needs.
 
 The project runs in a web browser, so it can be opened on a laptop or phone. It is also a Progressive Web App (PWA): once hosted on HTTPS, supported browsers can add it to the home screen. It does not need an App Store release.
 
 ## What works
 
-- Create a person or organization account and sign in with a password.
-- Person accounts can post needs and request surplus listings.
+- Create an individual or organization account and sign in with a password.
+- Individual accounts can post needs and request surplus listings, but cannot donate supplies.
 - Organization accounts can post surplus, post needs, and offer supplies to meet a need.
+- Preview a few live organization offers before signing up; use colored category buttons to start finding supplies.
+- Browse recently added offers, offers in the city on your profile, community needs, and recommended matches.
 - Create, search, filter, save, and close supply or need listings.
 - Send a quantity request or offer with a message.
 - Accept or decline requests, message participants, arrange a public pickup, and mark a transfer complete.
-- See requests, notifications, organization listings, and Ripple impact in the profile.
+- Track request status and conversations in the inbox; see Ripple progress, streaks, and badges on the profile.
+- Browse registered organizations and filter the directory to accounts that identify as nonprofits.
 - Search nearby public places after pressing **Find public places with my location** and granting browser permission.
 - Store accounts, listings, requests, and messages in a database. Local runs use SQLite; hosted deployments can use PostgreSQL.
 
-There are no seeded users, listings, or invented nonprofit records. The organization directory lists accounts that have actually registered in this running database.
+There are no seeded users, listings, or invented nonprofit records. The public preview and organization directory only show information from accounts that have actually registered in this running database. Organization types are self-declared and are not independently verified.
 
 ## Open it on Windows
 
@@ -50,13 +53,13 @@ There are no seeded users, listings, or invented nonprofit records. The organiza
 
 The local database and generated development secret are created in instance/ the first time the app starts. That folder is intentionally excluded from GitHub. Deleting it removes local accounts and listings. PostgreSQL's driver is only installed on non-Windows systems because the local Windows version uses SQLite.
 
-To try both account roles, register an organization in your normal browser window and post a supply. Open an Incognito window or a second browser, register a person account, and request the supply. The two browser sessions use the same local database, so you can switch windows to accept the request and arrange pickup.
+To try both account roles, register an organization in your normal browser window and post a supply. Open an Incognito window or a second browser, register an individual account, and request the supply. The two browser sessions use the same local database, so you can switch windows to accept the request and arrange pickup.
 
 ## Use the location feature safely
 
 Hidaya does not continuously track location. The browser asks for location only after a user presses the nearby places button. That one-time location is sent to the Hidaya server, which asks OpenStreetMap for named public venues around it. Hidaya does not store the coordinates in its database. If permission is declined or the search is unavailable, the participants can enter a public place manually.
 
-Location permission works on localhost during development and on HTTPS when hosted. The app suggests parks, cafes, libraries, and community centers; the people arranging the transfer still need to confirm the place is open, staffed, and appropriate.
+Location permission works on localhost during development and on HTTPS when hosted. The app suggests parks, cafes, libraries, and community centers; the people arranging the transfer still need to confirm the place is open, staffed, and appropriate. Hidaya does not verify users, listings, or venues and does not supervise exchanges.
 
 ## Put the project on GitHub
 
@@ -103,7 +106,7 @@ The attached local SQLite database is not shared with the deployed site. A hoste
 
 ## Important prototype limits
 
-Organization type and name are self-declared. This version does not verify an organization's identity, verify email addresses, moderate posts, or provide a staffed safety team. The account rule prevents person accounts from posting donations, but it cannot stop someone from falsely choosing an organization account. Do not treat an organization as verified unless a separate review process confirms it.
+Organization type and name are self-declared. This version does not verify an organization's identity, verify email addresses, moderate posts, or provide a staffed safety team. The account rule prevents individual accounts from posting donations, but it cannot stop someone from falsely choosing an organization account. Do not treat an organization as verified unless a separate review process confirms it.
 
 This is a working MVP, not a finished public service. Before using it for real exchanges, add organization review, report/block tools, email verification and recovery, database migrations, and a privacy/legal review. Meet in public places and do not post private addresses or sensitive information.
 

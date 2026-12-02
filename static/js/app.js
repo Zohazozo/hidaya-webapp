@@ -10,6 +10,8 @@ const state = {
   searchTerm: "",
   category: "",
   directoryQuery: "",
+  directoryType: "all",
+  signupRole: "person",
   currentConversation: null,
   requestKind: "surplus",
   pickupOpen: false,
@@ -20,7 +22,25 @@ const state = {
 
 const CATEGORIES = ["Medical", "Hygiene", "Food & water", "School & office", "Household", "Equipment", "Other"];
 const UNITS = ["items", "boxes", "cases", "kits", "units", "packs", "bottles", "pallets"];
-const PLACE_TYPES = ["Park", "Cafe", "Public library", "Community center", "Other staffed public place"];
+const PLACE_TYPES = ["Park", "Cafe", "Public library", "Community center"];
+const CATEGORY_ICONS = {
+  "Medical": "🩹",
+  "Hygiene": "🧼",
+  "Food & water": "🥫",
+  "School & office": "📚",
+  "Household": "🏠",
+  "Equipment": "🧰",
+  "Other": "🎁"
+};
+const CATEGORY_TONES = {
+  "Medical": "tone-blue",
+  "Hygiene": "tone-pink",
+  "Food & water": "tone-gold",
+  "School & office": "tone-violet",
+  "Household": "tone-green",
+  "Equipment": "tone-blue",
+  "Other": "tone-coral"
+};
 const $ = (selector, root) => (root || document).querySelector(selector);
 const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
@@ -118,14 +138,15 @@ function setLoggedIn() {
   $("#workspace-view").classList.remove("hidden");
   const name = userLabel(state.user);
   $("#sidebar-name").textContent = name;
-  $("#sidebar-role").textContent = state.user.account_type === "organization" ? (state.user.organization_type || "Organization") : "Recipient account";
+  $("#sidebar-role").textContent = state.user.account_type === "organization" ? (state.user.organization_type || "Organization") : "Individual · receives supplies";
   $("#sidebar-avatar").textContent = initials(name);
   $("#top-avatar").textContent = initials(name);
   renderPage("home");
   refreshBadges();
 }
 
-function showAuth(mode) {
+function showAuth(mode, accountType) {
+  if (mode === "signup") state.signupRole = accountType || state.signupRole || "person";
   $("#welcome-view").classList.add("hidden");
   $("#workspace-view").classList.add("hidden");
   const view = $("#auth-view");
@@ -137,17 +158,19 @@ function showAuth(mode) {
     "<a class='brand' href='/'><img class='brand-mark' src='/static/icons/hidaya.svg' alt=''><span>hidaya<span class='brand-period'>.</span></span></a></div>",
     "<h1>", isSignup ? "Create your account" : "Welcome back", "</h1>",
     "<p class='auth-intro'>", isSignup ? "Join the Hidaya community. Choose the account type that describes how you will use the platform." : "Sign in to continue sharing and finding community supplies.", "</p>",
-    isSignup ? signupFormHtml() : signinFormHtml(),
+    isSignup ? signupFormHtml(state.signupRole) : signinFormHtml(),
     "<p class='auth-switch'>", isSignup ? "Already registered? " : "New to Hidaya? ",
     "<button class='text-button' type='button' data-action='switch-auth' data-mode='", isSignup ? "signin" : "signup", "'>", isSignup ? "Sign in" : "Create an account", "</button></p>",
     "<p class='auth-footnote'>Prototype accounts are stored in the app database. No verification email is sent.</p>",
     "</main>"
   ].join("");
   view.dataset.mode = mode;
+  if (isSignup) syncSignupRole(state.signupRole);
   view.focus({preventScroll: true});
 }
 
-function signupFormHtml() {
+function signupFormHtml(accountType) {
+  const isOrganization = accountType === "organization";
   return [
     "<form id='signup-form' class='app-form'>",
     "<div class='form-grid'>",
@@ -156,21 +179,36 @@ function signupFormHtml() {
     "</div>",
     "<div class='field'><label for='signup-email'>Work or personal email</label><input id='signup-email' name='email' type='email' autocomplete='email' maxlength='254' required placeholder='you@example.org'></div>",
     "<div class='field'><label for='signup-password'>Password</label><input id='signup-password' name='password' type='password' autocomplete='new-password' minlength='8' required placeholder='At least 8 characters'><small class='field-help'>Use a unique password. Hidaya stores a one-way password hash.</small></div>",
-    "<span class='field-label'>How will you use Hidaya?</span>",
+    "<span class='field-label'>Choose your account type</span>",
     "<div class='role-picker'>",
-    "<label class='role-option selected' id='person-option'><input type='radio' name='account_type' value='person' checked hidden><strong>Person</strong><small>Receive supplies and post what you need.</small></label>",
-    "<label class='role-option' id='organization-option'><input type='radio' name='account_type' value='organization' hidden><strong>Organization</strong><small>Donate supplies and receive supplies for your community.</small></label>",
+    "<label class='role-option ", isOrganization ? "" : "selected", "' id='person-option'><input type='radio' name='account_type' value='person' ", isOrganization ? "" : "checked", " hidden><strong>Individual</strong><small>Request and receive supplies. Individual accounts cannot donate.</small></label>",
+    "<label class='role-option ", isOrganization ? "selected" : "", "' id='organization-option'><input type='radio' name='account_type' value='organization' ", isOrganization ? "checked" : "", " hidden><strong>Organization</strong><small>Donate supplies, request supplies, and manage listings.</small></label>",
     "</div>",
-    "<div id='organization-fields' class='hidden'>",
-    "<div class='field'><label for='organization-name'>Organization name</label><input id='organization-name' name='organization_name' maxlength='120' placeholder='e.g. Westside Community Health'></div>",
-    "<div class='field'><label for='organization-type'>Organization type</label><select id='organization-type' name='organization_type'><option value=''>Choose a type</option><option>School club</option><option>Nonprofit</option><option>Hospital</option><option>Clinic</option><option>School</option><option>Shelter</option><option>Food bank</option><option>Community organization</option><option>Other organization</option></select><small class='field-help'>Organization details are self-declared in this early version; Hidaya has not independently verified them.</small></div>",
+    "<div id='organization-fields' class='", isOrganization ? "" : "hidden", "'>",
+    "<div class='field'><label for='organization-name'>Organization name</label><input id='organization-name' name='organization_name' maxlength='120' ", isOrganization ? "required" : "", " placeholder='e.g. Westside Community Health'></div>",
+    "<div class='field'><label for='organization-type'>Organization type</label><select id='organization-type' name='organization_type' ", isOrganization ? "required" : "", "><option value=''>Choose a type</option><option>School club</option><option>Nonprofit</option><option>Hospital</option><option>Clinic</option><option>School</option><option>Shelter</option><option>Food bank</option><option>Community organization</option><option>Other organization</option></select><small class='field-help'>Organization details are self-declared in this early version; Hidaya has not independently verified them.</small></div>",
     "</div>",
     "<div class='field'><label for='signup-city'>City</label><input id='signup-city' name='city' autocomplete='address-level2' maxlength='100' required placeholder='City, State'></div>",
-    "<div class='safety-notice'><strong>Public meetup safety</strong><br>Hidaya only suggests public places for exchanges. Meet in a staffed, public location such as a library, community center, or cafe. Do not post home addresses or sensitive information. Hidaya does not supervise exchanges or inspect items.</div>",
-    "<label class='check-row'><input type='checkbox' name='safety_ack' required><span>I have read the safety notice and will arrange exchanges in a public place.</span></label>",
+    "<div class='safety-notice safety-notice-strong'><strong>Safety for pickups</strong><ul><li>Arrange exchanges in a public, staffed place such as a library, cafe, community center, or park.</li><li>Nearby suggestions use your location only when you ask for them. Confirm the place is open and suitable.</li><li>Do not put home addresses, phone numbers, or sensitive details in a post.</li></ul><p>Hidaya does not verify users, listings, or venues, and does not supervise exchanges.</p></div>",
+    "<label class='check-row'><input type='checkbox' name='safety_ack' required><span>I have read this safety notice and understand that I arrange exchanges using my own judgment.</span></label>",
     "<button class='button button-primary button-block button-large' type='submit'>Create account <span aria-hidden='true'>→</span></button>",
     "</form>"
   ].join("");
+}
+
+function syncSignupRole(accountType) {
+  const isOrganization = accountType === "organization";
+  const personInput = $("#person-option input");
+  const organizationInput = $("#organization-option input");
+  if (!personInput || !organizationInput) return;
+  personInput.checked = !isOrganization;
+  organizationInput.checked = isOrganization;
+  $("#person-option").classList.toggle("selected", !isOrganization);
+  $("#organization-option").classList.toggle("selected", isOrganization);
+  $("#organization-fields").classList.toggle("hidden", !isOrganization);
+  $("#organization-name").required = isOrganization;
+  $("#organization-type").required = isOrganization;
+  state.signupRole = isOrganization ? "organization" : "person";
 }
 
 function signinFormHtml() {
@@ -203,6 +241,31 @@ async function renderPage(page) {
   }
 }
 
+function categoryIcon(category) {
+  return CATEGORY_ICONS[category] || CATEGORY_ICONS.Other;
+}
+
+function categoryTone(category) {
+  return CATEGORY_TONES[category] || CATEGORY_TONES.Other;
+}
+
+async function loadPublicPreview() {
+  const target = $("#public-listing-preview");
+  if (!target) return;
+  try {
+    const data = await api("/api/public-preview");
+    const offers = data.offers || [];
+    target.innerHTML = offers.length ? offers.map(function (item) {
+      return "<button class='preview-item preview-item-button' type='button' data-action='open-signup' data-role='person'>" +
+        "<span class='preview-icon " + categoryTone(item.category) + "' aria-hidden='true'>" + categoryIcon(item.category) + "</span>" +
+        "<span class='preview-item-copy'><strong>" + esc(item.item_name) + "</strong><small>" + esc(item.quantity + " " + item.unit) + " · " + esc(item.organization_name) + " · " + esc(item.city) + "</small></span>" +
+        "<span class='pill pill-blue'>View</span></button>";
+    }).join("") : "<div class='preview-empty'><span aria-hidden='true'>📦</span><strong>Supplies will appear here</strong><small>When an organization shares an offer, you can preview it here before joining.</small></div>";
+  } catch (_error) {
+    target.innerHTML = "<div class='preview-empty'><strong>Supply preview is unavailable</strong><small>Please try again in a moment.</small></div>";
+  }
+}
+
 function pageHeading(title, description, actionHtml) {
   return "<div class='page-heading'><div><h1>" + esc(title) + "</h1><p>" + esc(description) + "</p></div>" + (actionHtml || "") + "</div>";
 }
@@ -216,54 +279,49 @@ function emptyState(title, description, actionLabel, action) {
     (actionLabel ? "<button class='button button-primary button-small' data-action='" + esc(action) + "'>" + esc(actionLabel) + "</button>" : "") + "</div>";
 }
 
-function statCard(icon, number, label) {
-  return "<div class='stat-card'><span class='stat-icon' aria-hidden='true'>" + icon + "</span><span><strong>" + esc(number) + "</strong><small>" + esc(label) + "</small></span></div>";
-}
-
 async function renderHome() {
-  const results = await Promise.all([api("/api/home"), api("/api/profile")]);
-  const data = results[0];
-  const profile = results[1];
+  const data = await api("/api/home");
   const org = state.user.account_type === "organization";
-  const actions = (org ? "<button class='button button-primary' data-action='new-listing' data-kind='surplus'>＋ Give supplies</button>" : "") +
-    "<button class='button button-outline' data-action='new-listing' data-kind='need'>＋ Post a need</button>";
+  const actions = "<button class='button button-primary' data-action='go-browse' data-kind='surplus'>Browse supplies</button>" +
+    "<button class='button button-outline' data-action='new-listing' data-kind='need'>Post a need</button>" +
+    (org ? "<button class='button button-gold' data-action='new-listing' data-kind='surplus'>Give supplies</button>" : "");
   const hours = new Date().getHours();
   const greeting = hours < 12 ? "Good morning" : (hours < 18 ? "Good afternoon" : "Good evening");
-  const surplusCards = data.surplus.map(listingCard).join("");
-  const needCards = data.needs.map(listingCard).join("");
+  const recent = (data.surplus || []).slice(0, 3).map(listingCard).join("");
+  const nearby = (data.nearby || []).map(listingCard).join("");
+  const needCards = (data.needs || []).slice(0, 3).map(listingCard).join("");
   const matchCards = (data.matches || []).map(listingCard).join("");
+  const categoryButtons = CATEGORIES.map(function (category) {
+    return "<button class='category-chip " + categoryTone(category) + "' data-action='home-category' data-category='" + esc(category) + "'><span aria-hidden='true'>" + categoryIcon(category) + "</span>" + esc(category) + "</button>";
+  }).join("");
   $("#view-root").innerHTML = [
     "<section class='home-hero'><div><p class='welcome-line'>", greeting, ", <strong>", esc(state.user.first_name), "</strong></p>",
-    "<h1 class='hero-title'>Turn surplus<br>into <span>support.</span></h1><p class='hero-copy'>Give what you have. Find what your community needs.</p></div>",
+    "<h1 class='hero-title'>What are you looking for today?</h1><p class='hero-copy'>Find useful supplies or share what your community needs.</p></div>",
     "<div class='quick-actions'>", actions, "</div></section>",
-    "<section class='stats-row'>",
-    statCard("↗", profile.ripple.items_redirected, "Items redirected"),
-    statCard("♡", profile.ripple.needs_met, "Needs met"),
-    statCard("♧", profile.ripple.organizations_supported, "Organizations supported"),
-    statCard("✦", profile.ripple.streak_days + " days", "Impact streak"),
-    "</section>",
-    renderListingSection("Surplus near you", "Supplies shared by organizations", surplusCards, data.surplus.length, "surplus"),
-    renderListingSection("Community needs", "Requests from people and organizations", needCards, data.needs.length, "need"),
+    "<section class='category-strip' aria-label='Browse by category'><div class='section-heading'><div><h2>Explore categories</h2><p>Choose a category to filter available supplies.</p></div></div><div class='category-list'>", categoryButtons, "</div></section>",
+    renderListingSection("Recently added", "Fresh supplies shared by organizations", recent, (data.surplus || []).length, "surplus"),
+    renderListingSection("Near you · " + state.user.city, "Offers in your city; precise location is not used for this list.", nearby, nearby ? (data.nearby || []).length : 0, "surplus"),
+    renderListingSection("Community needs", "Requests from individuals and organizations", needCards, (data.needs || []).length, "need"),
     (matchCards ? renderListingSection("Recommended matches", "Listings in categories you already use", matchCards, data.matches.length, null) : "")
   ].join("");
 }
 
 function renderListingSection(title, subtitle, cards, count, kind) {
   return "<section class='section-block'><div class='section-heading'><div><h2>" + esc(title) + "</h2><p>" + esc(subtitle) + "</p></div>" +
-    (count > 0 ? "<button class='section-link' data-action='go-browse' " + (kind ? "data-kind='" + esc(kind) + "'" : "") + ">Browse all <span aria-hidden='true'>→</span></button>" : "") +
-    "</div>" + (cards ? "<div class='cards-grid'>" + cards + "</div>" : emptyState("Nothing posted yet", "When a community member or organization posts a supply or a need, it will appear here.", kind === "surplus" && state.user.account_type !== "organization" ? "" : "Post a listing", kind === "surplus" && state.user.account_type !== "organization" ? "" : "new-listing")) + "</section>";
+    "<button class='section-link' data-action='go-browse' data-kind='" + esc(kind || "surplus") + "'>View all <span aria-hidden='true'>→</span></button>" +
+    "</div>" + (cards ? "<div class='cards-grid'>" + cards + "</div>" : emptyState("Nothing posted yet", "New supplies and requests will appear here as soon as the community shares them.", null, null)) + "</section>";
 }
 
 function listingCard(item) {
   const kind = item.kind === "surplus" ? "Surplus" : "Need";
-  const photo = item.photo_url ? "<img src='" + esc(item.photo_url) + "' alt='Photo of " + esc(item.item_name) + "' loading='lazy'>" : (item.kind === "surplus" ? "▤" : "♡");
+  const photo = item.photo_url ? "<img src='" + esc(item.photo_url) + "' alt='Photo of " + esc(item.item_name) + "' loading='lazy'>" : categoryIcon(item.category);
   const meta = item.kind === "surplus" ? (item.condition || "Supply") : (item.priority || "Need");
   const quantity = item.quantity + " " + item.unit;
   const action = item.is_mine ? "<button class='button button-outline open-button' data-action='listing-detail' data-id='" + item.id + "'>View</button>" :
     "<button class='button button-primary open-button' data-action='listing-detail' data-id='" + item.id + "'>" + (item.kind === "surplus" ? "Request" : (state.user.account_type === "organization" ? "Offer" : "View")) + "</button>";
   const closeButton = item.is_mine && item.status === "open" ? "<button class='button button-quiet open-button' data-action='close-listing' data-id='" + item.id + "' title='Close listing'>Close</button>" : "";
   return [
-    "<article class='listing-card'><div class='listing-photo'>", photo, "</div><div class='listing-body'>",
+    "<article class='listing-card'><div class='listing-photo ", categoryTone(item.category), "'>", photo, "</div><div class='listing-body'>",
     "<div class='listing-meta'><span class='pill ", item.kind === "surplus" ? "pill-blue" : "pill-amber", "'>", kind, "</span><span class='pill pill-gray'>", esc(meta), "</span></div>",
     "<h3>", esc(item.item_name), "</h3><p>", esc(item.details), "</p>",
     "<div class='listing-owner'><span class='owner-avatar'>", esc(initials(item.owner_name)), "</span><span class='owner-text'>", esc(item.owner_name), " · ", esc(item.city), "</span></div>",
@@ -302,14 +360,14 @@ async function renderConversations() {
       "<span class='conversation-side'><span class='status-pill status-" + esc(conversation.status) + "'>" + esc(statusLabel(conversation.status)) + "</span><span class='conversation-sub'>" + esc(conversation.quantity + " " + conversation.unit) + "</span></span></button>";
   }).join("");
   $("#view-root").innerHTML = [
-    pageHeading("Conversations", "Coordinate requests, public pickup, and completed transfers."),
+    pageHeading("Requests & conversations", "Track Requested → Matched → Pickup set → Transferred and message the other account."),
     "<div class='filter-bar'><div class='segmented'>",
     ["all", "giving", "receiving"].map(function (role) {
       const label = role.charAt(0).toUpperCase() + role.slice(1);
       return "<button class='segment-button " + (state.conversationRole === role ? "active" : "") + "' data-action='conversation-role' data-role='" + role + "'>" + label + "</button>";
     }).join(""),
     "</div></div>",
-    cards ? "<div class='conversation-list'>" + cards + "</div>" : emptyState("No conversations yet", "When you request supplies or respond to a need, your messages and next steps will appear here.", "Browse supplies", "go-browse")
+    cards ? "<div class='conversation-list'>" + cards + "</div>" : emptyState("No requests yet", "Requests you send and responses you receive will appear here with their status and messages.", "Browse supplies", "go-browse")
   ].join("");
 }
 
@@ -318,15 +376,18 @@ function statusLabel(value) {
 }
 
 async function renderDirectory() {
-  const data = await api("/api/directory?q=" + encodeURIComponent(state.directoryQuery));
+  const data = await api("/api/directory?q=" + encodeURIComponent(state.directoryQuery) + "&type=" + encodeURIComponent(state.directoryType));
   const cards = data.organizations.map(function (org) {
     const name = org.organization_name || org.name;
     return "<article class='org-card'><span class='org-avatar'>" + esc(initials(name)) + "</span><div class='org-info'><h3>" + esc(name) + "</h3><p>" + esc(org.organization_type || "Organization") + " · " + esc(org.city) + "</p><div class='org-meta'><span class='pill pill-blue'>" + esc(org.open_listings) + " open listing" + (org.open_listings === 1 ? "" : "s") + "</span><span class='pill pill-gray'>Community account</span></div></div></article>";
   }).join("");
   $("#view-root").innerHTML = [
-    pageHeading("Organizations", "Find organizations that are registered on Hidaya."),
-    "<div class='filter-bar'><label class='filter-search'><span aria-hidden='true'>⌕</span><input id='directory-search' type='search' value='" + esc(state.directoryQuery) + "' placeholder='Search name, type, or city'></label></div>",
-    cards ? "<div class='directory-grid'>" + cards + "</div>" : emptyState("No organizations found", "The directory fills with organization accounts as they sign up. Organization information is self-declared in this early version.")
+    pageHeading("Organization directory", "Browse organizations and nonprofits with Hidaya accounts."),
+    "<div class='filter-bar directory-filter'><div class='segmented' aria-label='Organization type'>",
+    "<button class='segment-button ", state.directoryType === "all" ? "active" : "", "' data-action='directory-type' data-type='all'>All organizations</button>",
+    "<button class='segment-button ", state.directoryType === "nonprofit" ? "active" : "", "' data-action='directory-type' data-type='nonprofit'>Nonprofits</button></div>",
+    "<label class='filter-search'><span aria-hidden='true'>⌕</span><input id='directory-search' type='search' value='" + esc(state.directoryQuery) + "' placeholder='Search name, type, or city'></label></div>",
+    cards ? "<div class='directory-grid'>" + cards + "</div>" : emptyState(state.directoryType === "nonprofit" ? "No nonprofits listed yet" : "No organizations found", "The directory shows accounts created on Hidaya. Organization types are self-declared and have not been independently verified.")
   ].join("");
 }
 
@@ -336,8 +397,12 @@ function impactHtml(ripple) {
     {name: "Community giver", icon: "♡", threshold: ripple.items_redirected >= 5},
     {name: "Reliable partner", icon: "♧", threshold: ripple.completed_exchanges >= 5}
   ];
-  return "<section class='impact-panel'><div class='impact-top'><div><h2>Your Ripple impact</h2><p>Your completed exchanges help useful items reach the people and organizations that need them.</p></div><div class='impact-number'>" + esc(ripple.items_redirected) + "<small>items redirected</small></div></div>" +
-    "<progress class='impact-progress' value='" + esc(ripple.progress_percent) + "' max='100' aria-label='Progress toward next Ripple milestone'></progress>" +
+  return "<section class='impact-panel'><div class='impact-top'><div><h2>Your Ripple impact</h2><p>Your completed exchanges help useful items reach the people and organizations that need them.</p></div><span class='impact-spark' aria-hidden='true'>✦</span></div>" +
+    "<div class='impact-metrics'><div class='impact-metric tone-blue'><span aria-hidden='true'>📦</span><strong>" + esc(ripple.items_redirected) + "</strong><small>Items redirected</small></div>" +
+    "<div class='impact-metric tone-pink'><span aria-hidden='true'>♡</span><strong>" + esc(ripple.needs_met) + "</strong><small>Needs met</small></div>" +
+    "<div class='impact-metric tone-gold'><span aria-hidden='true'>🏢</span><strong>" + esc(ripple.organizations_supported) + "</strong><small>Organizations supported</small></div>" +
+    "<div class='impact-metric tone-violet'><span aria-hidden='true'>🔥</span><strong>" + esc(ripple.streak_days) + " days</strong><small>Current streak</small></div></div>" +
+    "<div class='progress-heading'><strong>Progress to your next badge</strong><span>" + esc(ripple.progress_percent) + "%</span></div><progress class='impact-progress' value='" + esc(ripple.progress_percent) + "' max='100' aria-label='Progress toward next Ripple milestone'></progress>" +
     "<div class='progress-caption'><span>" + esc(ripple.completed_exchanges) + " completed exchange" + (ripple.completed_exchanges === 1 ? "" : "s") + "</span><span>Next milestone: " + esc(ripple.next_badge_goal) + "</span></div>" +
     "<div class='badge-row'>" + badges.map(function (badge) { return "<span class='impact-badge " + (badge.threshold ? "" : "locked") + "'>" + badge.icon + " " + esc(badge.name) + (badge.threshold ? " ✓" : " · in progress") + "</span>"; }).join("") + "</div></section>";
 }
@@ -353,7 +418,7 @@ async function renderProfile() {
   const savedListings = data.saved.map(function (item) {
     return "<div class='profile-list-item'><span class='owner-avatar'>♡</span><span><strong>" + esc(item.item_name) + "</strong><small>" + esc(item.owner_name) + " · " + esc(item.city) + "</small></span><button class='button button-outline button-small' data-action='listing-detail' data-id='" + item.id + "'>View</button></div>";
   }).join("");
-  const accountType = user.account_type === "organization" ? (user.organization_type || "Organization") : "Person · recipient account";
+  const accountType = user.account_type === "organization" ? (user.organization_type || "Organization") : "Individual · recipient account";
   const roleAction = user.account_type === "organization" ? "Can donate and receive" : "Can receive supplies";
   $("#view-root").innerHTML = [
     pageHeading("Profile & impact", "Manage your listings and see the community impact you have helped create.", "<div class='heading-actions'><button class='button button-outline button-small' data-action='signout'>Sign out</button></div>"),
@@ -424,7 +489,7 @@ function renderListingModal(item) {
       "<div class='field'><label for='request-message'>" + (item.kind === "surplus" ? "Why does your group need this?" : "How can your organization meet this need?") + "</label><textarea id='request-message' name='message' maxlength='800' required placeholder='Share a short note with the other organization or person.'></textarea></div>" +
       "<button class='button button-primary button-block' type='submit'>" + actionLabel + "</button></form>";
   } else if (!owns && !canRespond && item.kind === "need") {
-    actionForm = "<div class='safety-notice section-block'><strong>Organization accounts can offer supplies.</strong><br>Your person account can receive supplies by requesting surplus listings.</div>";
+    actionForm = "<div class='safety-notice section-block'><strong>Organization accounts can offer supplies.</strong><br>Your individual account can receive supplies by requesting surplus listings.</div>";
   }
   const pending = owns && item.pending_requests && item.pending_requests.length ? "<section class='section-block'><div class='section-heading'><div><h2>Requests and offers</h2><p>Review them in arrival order.</p></div></div>" +
     item.pending_requests.map(function (request) {
@@ -442,10 +507,10 @@ function openCreateListing(kind) {
   const org = state.user.account_type === "organization";
   kind = kind || (org ? "surplus" : "need");
   if (kind === "surplus" && !org) {
-    showToast("Person accounts can receive supplies. Organization accounts can post donations.", "error");
+    showToast("Individual accounts can receive supplies. Organizations can post donations.", "error");
     return;
   }
-  const kindControls = org ? "<div class='segmented listing-kind-switch'><button type='button' class='segment-button active' data-action='listing-kind' data-kind='surplus'>Give supplies</button><button type='button' class='segment-button' data-action='listing-kind' data-kind='need'>Post a need</button></div>" : "<div class='safety-notice'><strong>Person account · recipient role</strong><br>You can post a need and request surplus. Switch to an organization account to donate supplies.</div>";
+  const kindControls = org ? "<div class='segmented listing-kind-switch'><button type='button' class='segment-button active' data-action='listing-kind' data-kind='surplus'>Give supplies</button><button type='button' class='segment-button' data-action='listing-kind' data-kind='need'>Post a need</button></div>" : "<div class='safety-notice'><strong>Individual account · recipient role</strong><br>You can post a need and request surplus. Organization accounts can also donate supplies.</div>";
   $("#modal-root").innerHTML = "<div class='modal-backdrop' data-action='backdrop-close'><section class='modal-card' role='dialog' aria-modal='true' aria-labelledby='create-title'>" +
     "<header class='modal-head'><div><h2 id='create-title'>Post a listing</h2><p>Share clear details so the right community can respond.</p></div><button class='close-button' data-action='close-modal' aria-label='Close'>×</button></header>" +
     "<div class='modal-body'><form id='listing-form' enctype='multipart/form-data'>" + kindControls +
@@ -532,7 +597,7 @@ function renderConversationModal(conversation) {
 }
 
 function pickupFormHtml() {
-  return "<div class='pickup-panel'><h3>Choose where and when to meet</h3><p>Location is optional. If you tap the location button, your current coordinates are used once to find nearby venues. Hidaya does not save them. The coordinates are sent to the Hidaya server and OpenStreetMap's place search.</p>" +
+  return "<div class='pickup-panel'><h3>Choose where and when to meet</h3><div class='safety-notice pickup-safety'><strong>Meet in a public, staffed place.</strong><br>Hidaya suggests nearby parks, cafes, libraries, and community centers. Verify the venue is open and suitable. Do not meet at a home or share a home address.</div><p>Location is optional. If you tap the location button, your current coordinates are used once to find nearby public venues. Hidaya does not save them. The coordinates are sent to the Hidaya server and OpenStreetMap's place search.</p>" +
     "<button type='button' class='button button-outline button-small' data-action='find-places'>⌖ Find public places with my location</button>" +
     (state.locationError ? "<p class='no-location-note'>" + esc(state.locationError) + " You can still enter a public place below.</p>" : "") +
     (state.nearbyPlaces.length ? "<div class='place-results'>" + state.nearbyPlaces.map(function (place, index) {
@@ -723,11 +788,14 @@ document.addEventListener("click", function (event) {
   const button = event.target.closest("[data-action]");
   if (!button) return;
   const action = button.dataset.action;
-  if (action === "open-signup") showAuth("signup");
+  if (action === "open-signup") showAuth("signup", button.dataset.role);
   else if (action === "open-signin") showAuth("signin");
   else if (action === "back-welcome") { $("#auth-view").classList.add("hidden"); $("#welcome-view").classList.remove("hidden"); }
   else if (action === "switch-auth") showAuth(button.dataset.mode);
   else if (action === "go-browse") { state.browseKind = button.dataset.kind || "surplus"; renderPage("browse"); }
+  else if (action === "home-category") { state.category = button.dataset.category || ""; state.browseKind = "surplus"; renderPage("browse"); }
+  else if (action === "public-category") showAuth("signup", "person");
+  else if (action === "directory-type") { state.directoryType = button.dataset.type || "all"; renderPage("directory"); }
   else if (action === "browse-kind") { state.browseKind = button.dataset.kind; state.category = ""; renderPage("browse"); }
   else if (action === "conversation-role") { state.conversationRole = button.dataset.role; renderPage("conversations"); }
   else if (action === "new-listing") openCreateListing(button.dataset.kind);
@@ -759,12 +827,7 @@ document.addEventListener("submit", function (event) {
 
 document.addEventListener("change", function (event) {
   if (event.target.name === "account_type") {
-    const isOrg = event.target.value === "organization";
-    $("#person-option").classList.toggle("selected", !isOrg);
-    $("#organization-option").classList.toggle("selected", isOrg);
-    $("#organization-fields").classList.toggle("hidden", !isOrg);
-    $("#organization-name").required = isOrg;
-    $("#organization-type").required = isOrg;
+    syncSignupRole(event.target.value);
   }
   if (event.target.id === "category-filter") {
     state.category = event.target.value;
@@ -836,6 +899,7 @@ window.addEventListener("beforeinstallprompt", function (event) {
   try {
     await refreshSession();
     if (state.user) setLoggedIn();
+    else loadPublicPreview();
   } catch (_error) {
     setLoggedOut();
   }

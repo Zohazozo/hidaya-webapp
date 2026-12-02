@@ -1,5 +1,5 @@
 /* Cache only the app shell. User, listing, and message data always come from the server. */
-const CACHE_NAME = "hidaya-shell-v1";
+const CACHE_NAME = "hidaya-shell-v2";
 const SHELL_FILES = [
   "/",
   "/static/css/app.css",

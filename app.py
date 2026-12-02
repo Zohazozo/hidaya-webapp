@@ -31,7 +31,7 @@ CATEGORIES = {"Medical", "Hygiene", "Food & water", "School & office", "Househol
 UNITS = {"items", "boxes", "cases", "kits", "units", "packs", "bottles", "pallets"}
 CONDITIONS = {"New", "Like new", "Used — good", "Used — fair"}
 PRIORITIES = {"Low", "Medium", "Urgent"}
-PUBLIC_PLACE_TYPES = {"Park", "Cafe", "Public library", "Community center", "Other staffed public place"}
+PUBLIC_PLACE_TYPES = {"Park", "Cafe", "Public library", "Community center"}
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 
@@ -246,6 +246,26 @@ def create_app(test_config: dict | None = None) -> Flask:
         user = db.session.get(User, session.get("user_id")) if session.get("user_id") else None
         return jsonify(user=user.public_data() if user else None, csrf_token=token)
 
+    @app.get("/api/public-preview")
+    def api_public_preview():
+        """Show a small, low-detail sample of live offers before signup."""
+        offers = Listing.query.join(User, Listing.owner_id == User.id).filter(
+            Listing.kind == "surplus",
+            Listing.status == "open",
+            Listing.quantity > 0,
+            User.account_type == "organization",
+            or_(Listing.expires_on.is_(None), Listing.expires_on >= date.today()),
+        ).order_by(Listing.created_at.desc()).limit(3).all()
+        return jsonify(offers=[{
+            "id": item.id,
+            "item_name": item.item_name,
+            "category": item.category,
+            "quantity": item.quantity,
+            "unit": item.unit,
+            "organization_name": item.owner.organization_name or "Community organization",
+            "city": item.owner.city,
+        } for item in offers])
+
     @app.post("/api/signup")
     def api_signup():
         data = request.get_json(silent=True) or {}
@@ -264,7 +284,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         if len(password) < 8 or len(password) > 128:
             return _error("Use a password from 8 to 128 characters.")
         if account_type not in ACCOUNT_TYPES:
-            return _error("Choose Person or Organization.")
+            return _error("Choose Individual or Organization.")
         if not safety_ack:
             return _error("Please read and accept the safety notice to continue.")
 
@@ -327,12 +347,21 @@ def create_app(test_config: dict | None = None) -> Flask:
         category = _clean(request.args.get("category"), 50)
         surplus = _open_listings(kind="surplus", query=query, category=category, limit=12)
         needs = _open_listings(kind="need", query=query, category=category, limit=12)
+        nearby_rows = Listing.query.join(User, Listing.owner_id == User.id).filter(
+            Listing.kind == "surplus",
+            Listing.status == "open",
+            Listing.quantity > 0,
+            Listing.owner_id != g.user.id,
+            User.city.ilike(g.user.city),
+            or_(Listing.expires_on.is_(None), Listing.expires_on >= date.today()),
+        ).order_by(Listing.created_at.desc()).limit(6).all()
+        nearby = [_listing_data(item, g.user.id) for item in nearby_rows]
         own_categories = {row.category for row in Listing.query.filter_by(owner_id=g.user.id, status="open").all()}
         matches = []
         if own_categories:
             opposite_kind = "need" if any(row.kind == "surplus" for row in Listing.query.filter_by(owner_id=g.user.id, status="open").all()) else "surplus"
             matches = _open_listings(kind=opposite_kind, categories=own_categories, exclude_owner=g.user.id, limit=6)
-        return jsonify(surplus=surplus, needs=needs, matches=matches)
+        return jsonify(surplus=surplus, nearby=nearby, needs=needs, matches=matches)
 
     @app.get("/api/listings")
     @login_required
@@ -370,7 +399,7 @@ def create_app(test_config: dict | None = None) -> Flask:
         if kind not in {"surplus", "need"}:
             return _error("Choose whether you are giving surplus or posting a need.")
         if kind == "surplus" and g.user.account_type != "organization":
-            return _error("Personal accounts can receive supplies, but only organizations can donate.", 403)
+            return _error("Individual accounts can receive supplies, but only organizations can donate.", 403)
         if not item_name or not details:
             return _error("Enter an item name and details.")
         if category not in CATEGORIES or unit not in UNITS or quantity is None:
@@ -700,7 +729,10 @@ def create_app(test_config: dict | None = None) -> Flask:
     @login_required
     def api_directory():
         query_text = _clean(request.args.get("q"), 100)
+        directory_type = request.args.get("type", "all")
         orgs_query = User.query.filter_by(account_type="organization")
+        if directory_type == "nonprofit":
+            orgs_query = orgs_query.filter_by(organization_type="Nonprofit")
         if query_text:
             like = f"%{query_text}%"
             orgs_query = orgs_query.filter(or_(User.organization_name.ilike(like), User.city.ilike(like), User.organization_type.ilike(like)))
@@ -887,6 +919,8 @@ def _open_listings(*, kind=None, query="", category="", categories=None, exclude
     results = Listing.query.filter_by(status="open").filter(Listing.quantity > 0)
     if kind:
         results = results.filter_by(kind=kind)
+    if kind == "surplus":
+        results = results.filter(or_(Listing.expires_on.is_(None), Listing.expires_on >= date.today()))
     if category:
         results = results.filter_by(category=category)
     if categories:
